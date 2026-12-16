@@ -13,14 +13,14 @@ npm run dev      # dev server (port 8080, base /excel-merge-workbench/)
 npm run build    # production build to dist/ — must pass before pushing
 npm run lint     # eslint
 npm test         # journey + pentest battery (pure Node, no browser)
-npx tsc -p tsconfig.json --noEmit   # type check
+npx tsc -p tsconfig.app.json --noEmit   # type check src/ (root tsconfig.json has "files": [])
 ```
 
 CI (`deploy-pages.yml`) runs `bun install && bun run build` on push to `main` and deploys `dist/` to GitHub Pages. The build is the gate; tests don't run in CI.
 
 ## Verify before claiming done
 
-Run all four: `npm test` (17 journey/pentest checks), `npm run build`, `npx tsc -p tsconfig.json --noEmit`, and `npm run lint`. Tests bundle the real src modules with esbuild — they exercise actual behavior, not mocks. Don't commit with new lint errors; the pre-existing `no-explicit-any` errors in `src/lib/excel-processor.ts`, `src/lib/excel-utils.ts`, and `src/components/ui/*` are grandfathered — don't add new ones, and don't "fix" them in drive-by refactors.
+Run all four: `npm test` (18 journey/pentest checks), `npm run build`, `npx tsc -p tsconfig.app.json --noEmit` (because root `tsconfig.json` has `"files": []`, `tsconfig.app.json` is what actually type-checks `src/`), and `npm run lint`. Tests bundle the real src modules with esbuild — they exercise actual behavior, not mocks. Don't commit with new lint errors; the pre-existing `no-explicit-any` errors in `src/lib/excel-processor.ts`, `src/lib/excel-utils.ts`, and `src/components/ui/*` are grandfathered — don't add new ones, and don't "fix" them in drive-by refactors.
 
 ## Architecture in one paragraph
 
