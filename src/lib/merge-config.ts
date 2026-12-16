@@ -81,9 +81,9 @@ export function sanitizeMergeConfig(raw: unknown): MergeConfig {
   // ponytail: shape+type checks only; full schema validation when configs come from strangers
   return {
     ...cfg,
-    files: cfg.files.map((f) => ({ name: String((f as UnknownRecord | null)?.name ?? '') })),
+    files: cfg.files.map((f) => ({ name: String((f as unknown as UnknownRecord | null)?.name ?? '') })),
     worksheets: cfg.worksheets.map((w) => {
-      const n = Number((w as UnknownRecord | null)?.headerRow);
+      const n = Number((w as unknown as UnknownRecord | null)?.headerRow);
       return { ...w, headerRow: Number.isFinite(n) && n > 0 ? Math.floor(n) : 1 };
     }),
   };
