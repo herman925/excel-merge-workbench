@@ -35,10 +35,11 @@ const finish = () => {
     bundle: true, format: 'cjs', outdir: OUT, logLevel: 'warning',
   });
 
-  // Node shim: modules use browser localStorage; no-op it in Node.
+  // Node shim: modules use browser localStorage; back it in-memory in Node.
   const mcPath = path.join(OUT, 'merge-config.js');
   fs.writeFileSync(mcPath,
-    'if(typeof localStorage==="undefined"){globalThis.localStorage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};}\n' +
+    'const _ls = new Map();\n' +
+    'Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: k => (_ls.has(k) ? _ls.get(k) : null), setItem: (k, v) => _ls.set(k, String(v)), removeItem: k => _ls.delete(k) } });\n' +
     fs.readFileSync(mcPath, 'utf8'));
 
   const mc = require(mcPath);
@@ -168,6 +169,25 @@ const finish = () => {
     cfg.worksheets[0].headerRow = '9'; // simulate tampering
     const back = mc.sanitizeMergeConfig(cfg);
     assert.strictEqual(back.worksheets[0].headerRow, 9);
+  });
+
+  t('journey: ConfigManager imports sanitizeMergeConfig & preset round-trips', () => {
+    const cmSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'components', 'excel-combiner', 'ConfigManager.tsx'), 'utf8');
+    assert.match(cmSrc, /import\s*\{[\s\S]*\bsanitizeMergeConfig\b[\s\S]*\}\s*from\s*['"]\.\.\/\.\.\/lib\/merge-config['"]/);
+    const cfg = mc.buildMergeConfig(
+      [{ id: 'f1', name: 'alpha.xlsx' }],
+      [{ fileId: 'f1', worksheetName: 'Data', headerRow: 2, columns: ['ID'], keyColumn: 'ID' }],
+      [{ outputColumn: 'ID', mappings: [{ fileId: 'f1', column: 'ID' }] }],
+      'ID', false, false
+    );
+    const saved = mc.savePreset('alpha-test', cfg);
+    const loaded = mc.listPresets().find(p => p.id === saved.id);
+    assert.ok(loaded, 'saved preset should be listed');
+    const sanitized = mc.sanitizeMergeConfig(loaded.config);
+    assert.strictEqual(sanitized.files[0].name, 'alpha.xlsx');
+    assert.strictEqual(sanitized.worksheets[0].headerRow, 2);
+    mc.removePreset(saved.id);
+    assert.strictEqual(mc.listPresets().some(p => p.id === saved.id), false);
   });
 
   finish();

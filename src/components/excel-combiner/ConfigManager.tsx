@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { ExcelFile, WorksheetData, ColumnMapping } from '../ExcelCombiner';
 import {
-  MergeConfig, ConfigPreset, buildMergeConfig, parseMergeConfig, downloadConfig,
+  MergeConfig, ConfigPreset, buildMergeConfig, parseMergeConfig, sanitizeMergeConfig, downloadConfig,
   configFilename, defaultPresetName, listPresets, savePreset, removePreset, buildExcelFile, readWorksheetColumns,
 } from '../../lib/merge-config';
 
